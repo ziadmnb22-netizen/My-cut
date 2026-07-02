@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="html-tag">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIP Editor | منصة تحرير الصور والفيديوهات</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --panel-bg: #1e1e1e;
+            --accent-color: #00ff88;
+            --text-color: #ffffff;
+            --text-muted: #aaaaaa;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        header {
+            background-color: var(--panel-bg);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #2d2d2d;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 24px;
+            color: var(--accent-color);
+        }
+
+        /* زر تغيير اللغة */
+        .lang-switch {
+            background: #2d2d2d;
+            color: var(--text-color);
+            border: 1px solid var(--accent-color);
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+        .lang-switch:hover {
+            background: var(--accent-color);
+            color: #000;
+        }
+
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* القائمة الجانبية للتحكم */
+        .sidebar {
+            width: 320px;
+            background-color: var(--panel-bg);
+            padding: 20px;
+            box-sizing: border-box;
+            overflow-y: auto;
+        }
+        
+        /* تكييف حدود القائمة الجانبية بناءً على اتجاه اللغة */
+        html[dir="rtl"] .sidebar { border-left: 2px solid #2d2d2d; }
+        html[dir="ltr"] .sidebar { border-right: 2px solid #2d2d2d; }
+
+        .tab-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: #2d2d2d;
+            border: none;
+            color: var(--text-color);
+            padding: 10px;
+            cursor: pointer;
+            border-radius: 5px;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .tab-btn.active {
+            background: var(--accent-color);
+            color: #000;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+            background: #252525;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .control-group h3 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-size: 16px;
+            border-bottom: 1px solid #3d3d3d;
+            padding-bottom: 5px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            background: var(--accent-color);
+            color: #000;
+            border: none;
+            padding: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 10px;
+            transition: 0.3s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn-secondary {
+            background: #3a3a3a;
+            color: var(--text-color);
+        }
+
+        /* منطقة العرض والمعاينة */
+        .preview-area {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #0a0a0a;
+            padding: 20px;
+            position: relative;
+        }
+
+        .preview-box {
+            max-width: 100%;
+            max-height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas, video {
+            max-width: 100%;
+            max-height: 80vh;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border-radius: 4px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .video-list {
+            list-style: none;
+            padding: 0;
+            margin: 10px 0;
+        }
+        .video-list li {
+            background: #333;
+            padding: 8px;
+            margin-bottom: 5px;
+            border-radius: 4px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1 id="app-title">VIP Studio Pro 🎬📸</h1>
+        <button class="lang-switch" id="langBtn" onclick="toggleLanguage()">English</button>
+    </header>
+
+    <div class="main-container">
+        <div class="sidebar">
+            <div class="tab-buttons">
+                <button class="tab-btn active" id="tabPhoto" onclick="switchTab('photo')">تعديل الصور</button>
+                <button class="tab-btn" id="tabVideo" onclick="switchTab('video')">تعديل الفيديوهات</button>
+            </div>
+
+            <div id="photo-controls">
+                <div class="control-group">
+                    <h3 id="lblUploadImg">📁 رفع الصورة</h3>
+                    <input type="file" id="imageLoader" accept="image/*" style="display: none;" onchange="loadImage(event)">
+                    <button class="btn btn-secondary" id="btnChooseImg" onclick="document.getElementById('imageLoader').click()">اختر صورة</button>
+                </div>
+
+                <div class="control-group">
+                    <h3 id="lblFilters">🎛️ الفلاتر والتعديلات</h3>
+                    <label id="lblBrightness">الإضاءة (Brightness)</label>
+                    <input type="range" id="brightness" min="0" max="200" value="100" oninput="applyFilters()">
+                    
+                    <label id="lblContrast">التباين (Contrast)</label>
+                    <input type="range" id="contrast" min="0" max="200" value="100" oninput="applyFilters()">
+                    
+                    <label id="lblSaturate">تشبع الألوان (Saturate)</label>
+                    <input type="range" id="saturate" min="0" max="200" value="100" oninput="applyFilters()">
+
+                    <label id="lblGrayscale">عزل الألوان (Grayscale)</label>
+                    <input type="range" id="grayscale" min="0" max="100" value="0" oninput="applyFilters()">
+                </div>
+
+                <button class="btn" id="btnSaveImg" onclick="downloadImage()">💾 حفظ الصورة المعدلة</button>
+            </div>
+
+            <div id="video-controls" class="hidden">
+                <div class="control-group">
+                    <h3 id="lblUploadVid">📁 رفع الفيديوهات للدمج</h3>
+                    <input type="file" id="videoLoader" accept="video/*" multiple style="display: none;" onchange="addVideos(event)">
+                    <button class="btn btn-secondary" id="btnChooseVid" onclick="document.getElementById('videoLoader').click()">اختر فيديوهات للدمج</button>
+                    <ul id="videoList" class="video-list"></ul>
+                </div>
+
+                <div class="control-group">
+                    <h3 id="lblVidTools">✂️ أدوات الفيديو</h3>
+                    <button class="btn" id="btnMergeVid" onclick="mergeVideos()">🔗 دمج وتشغيل المقاطع</button>
+                    <button class="btn btn-secondary" style="margin-top: 8px;" id="btnMuteVid" onclick="toggleMute()">🔇 كتم / تشغيل الصوت</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="preview-area">
+            <div class="preview-box" id="photoPreview">
+                <canvas id="imageCanvas"></canvas>
+            </div>
+            <div class="preview-box hidden" id="videoPreview">
+                <video id="mainVideo" controls></video>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // قاموس اللغات (العربية والإنجليزية)
+        const translations = {
+            ar: {
+                dir: "rtl",
+                langBtn: "English",
+                appTitle: "VIP Studio Pro 🎬📸",
+                tabPhoto: "تعديل الصور",
+                tabVideo: "تعديل الفيديوهات",
+                lblUploadImg: "📁 رفع الصورة",
+                btnChooseImg: "اختر صورة",
+                lblFilters: "🎛️ الفلاتر والتعديلات",
+                lblBrightness: "الإضاءة (Brightness)",
+                lblContrast: "التباين (Contrast)",
+                lblSaturate: "تشبع الألوان (Saturate)",
+                lblGrayscale: "عزل الألوان (Grayscale)",
+                btnSaveImg: "💾 حفظ الصورة المعدلة",
+                lblUploadVid: "📁 رفع الفيديوهات للدمج",
+                btnChooseVid: "اختر فيديوهات للدمج",
+                lblVidTools: "✂️ أدوات الفيديو",
+                btnMergeVid: "🔗 دمج وتشغيل المقاطع",
+                btnMuteVid: "🔇 كتم / تشغيل الصوت",
+                alertNoVid: "من فضلك اختر فيديوهات أولاً!",
+                alertEndVid: "انتهى عرض الفيديوهات المدمجة بنجاح!"
+            },
+            en: {
+                dir: "ltr",
+                langBtn: "العربية",
+                appTitle: "VIP Studio Pro 🎬📸",
+                tabPhoto: "Photo Editor",
+                tabVideo: "Video Editor",
+                lblUploadImg: "📁 Upload Image",
+                btnChooseImg: "Choose Image",
+                lblFilters: "🎛️ Filters & Adjustments",
+                lblBrightness: "Brightness",
+                lblContrast: "Contrast",
+                lblSaturate: "Saturate",
+                lblGrayscale: "Grayscale",
+                btnSaveImg: "💾 Save Edited Image",
+                lblUploadVid: "📁 Upload Videos to Merge",
+                btnChooseVid: "Choose Videos",
+                lblVidTools: "✂️ Video Tools",
+                btnMergeVid: "🔗 Merge & Play Clips",
+                btnMuteVid: "🔇 Mute / Unmute Audio",
+                alertNoVid: "Please select videos first!",
+                alertEndVid: "Merged videos played successfully!"
+            }
+        };
+
+        let currentLang = 'ar'; // اللغة الافتراضية عند فتح الموقع
+
+        function toggleLanguage() {
+            currentLang = (currentLang === 'ar') ? 'en' : 'ar';
+            applyLanguage();
+        }
+
+        function applyLanguage() {
+            const langData = translations[currentLang];
+            
+            // تغيير اتجاه الصفحة
+            document.getElementById('html-tag').setAttribute('dir', langData.dir);
+            document.getElementById('html-tag').setAttribute('lang', currentLang);
+
+            // تحديث نصوص الواجهة
+            document.getElementById('langBtn').innerText = langData.langBtn;
+            document.getElementById('app-title').innerText = langData.appTitle;
+            document.getElementById('tabPhoto').innerText = langData.tabPhoto;
+            document.getElementById('tabVideo').innerText = langData.tabVideo;
+            document.getElementById('lblUploadImg').innerText = langData.lblUploadImg;
+            document.getElementById('btnChooseImg').innerText = langData.btnChooseImg;
+            document.getElementById('lblFilters').innerText = langData.lblFilters;
+            document.getElementById('lblBrightness').innerText = langData.lblBrightness;
+            document.getElementById('lblContrast').innerText = langData.lblContrast;
+            document.getElementById('lblSaturate').innerText = langData.lblSaturate;
+            document.getElementById('lblGrayscale').innerText = langData.lblGrayscale;
+            document.getElementById('btnSaveImg').innerText = langData.btnSaveImg;
+            document.getElementById('lblUploadVid').innerText = langData.lblUploadVid;
+            document.getElementById('btnChooseVid').innerText = langData.btnChooseVid;
+            document.getElementById('lblVidTools').innerText = langData.lblVidTools;
+            document.getElementById('btnMergeVid').innerText = langData.btnMergeVid;
+            document.getElementById('btnMuteVid').innerText = langData.btnMuteVid;
+        }
+
+        // التبديل بين الأقسام
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            if(tab === 'photo') {
+                document.getElementById('tabPhoto').classList.add('active');
+                document.getElementById('photo-controls').classList.remove('hidden');
+                document.getElementById('video-controls').classList.add('hidden');
+                document.getElementById('photoPreview').classList.remove('hidden');
+                document.getElementById('videoPreview').classList.add('hidden');
+            } else {
+                document.getElementById('tabVideo').classList.add('active');
+                document.getElementById('photo-controls').classList.add('hidden');
+                document.getElementById('video-controls').classList.remove('hidden');
+                document.getElementById('photoPreview').classList.add('hidden');
+                document.getElementById('videoPreview').classList.remove('hidden');
+            }
+        }
+
+        // --- محرك تعديل الصور ---
+        const canvas = document.getElementById('imageCanvas');
+        const ctx = canvas.getContext('2d');
+        let originalImage = null;
+
+        function loadImage(e) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                originalImage = new Image();
+                originalImage.onload = function() {
+                    canvas.width = originalImage.width;
+                    canvas.height = originalImage.height;
+                    ctx.drawImage(originalImage, 0, 0);
+                    resetSliders();
+                }
+                originalImage.src = event.target.result;
+            }
+            reader.readAsDataURL(e.target.files[0]);
+        }
+
+        function resetSliders() {
+            document.getElementById('brightness').value = 100;
+            document.getElementById('contrast').value = 100;
+            document.getElementById('saturate').value = 100;
+            document.getElementById('grayscale').value = 0;
+        }
+
+        function applyFilters() {
+            if (!originalImage) return;
+            
+            const b = document.getElementById('brightness').value;
+            const c = document.getElementById('contrast').value;
+            const s = document.getElementById('saturate').value;
+            const g = document.getElementById('grayscale').value;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.filter = `brightness(${b}%) contrast(${c}%) saturate(${s}%) grayscale(${g}%)`;
+            ctx.drawImage(originalImage, 0, 0);
+        }
+
+        function downloadImage() {
+            if (!originalImage) return;
+            const link = document.createElement('a');
+            link.download = 'VIP_Edited_Image.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+
+        // --- محرك الفيديوهات (الدمج والتشغيل المتتالي) ---
+        let videoFiles = [];
+        let currentVideoIndex = 0;
+        const videoElement = document.getElementById('mainVideo');
+
+        function addVideos(e) {
+            const files = e.target.files;
+            const list = document.getElementById('videoList');
+            
+            for(let file of files) {
+                videoFiles.push(file);
+                const li = document.createElement('li');
+                li.innerHTML = `<span>🎬 ${file.name}</span>`;
+                list.appendChild(li);
+            }
+        }
+
+        function mergeVideos() {
+            if (videoFiles.length === 0) {
+                alert(translations[currentLang].alertNoVid);
+                return;
+            }
+            currentVideoIndex = 0;
+            playVideoSequence();
+        }
+
+        function playVideoSequence() {
+            if (currentVideoIndex < videoFiles.length) {
+                const fileURL = URL.createObjectURL(videoFiles[currentVideoIndex]);
+                videoElement.src = fileURL;
+                videoElement.play();
+                
+                videoElement.onended = function() {
+                    currentVideoIndex++;
+                    playVideoSequence();
+                };
+            } else {
+                alert(translations[currentLang].alertEndVid);
+            }
+        }
+
+        function toggleMute() {
+            videoElement.muted = !videoElement.muted;
+        }
+
+        // تشغيل التهيئة الأساسية للغة عند بدء فتح الصفحة
+        applyLanguage();
+    </script>
+</body>
+  </html>
+                      
